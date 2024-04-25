@@ -1,0 +1,62 @@
+package stock;
+
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.*;
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import static org.junit.jupiter.api.Assertions.*;
+
+class CatchUpTest {
+    static EmbeddedPostgres pg;
+    static com.zaxxer.hikari.HikariDataSource pool;
+    static Stock stock;
+
+    @BeforeAll static void start() throws Exception {
+        pg = Database.open(Files.createTempDirectory(Path.of("target"), "catchup"));
+        pool = new com.zaxxer.hikari.HikariDataSource();
+        pool.setDataSource(pg.getPostgresDatabase());
+        stock = new Stock(pool);
+    }
+
+    @AfterAll static void stop() throws Exception {
+        if (stock != null) stock.close();
+        if (pool != null) pool.close();
+        if (pg != null) pg.close();
+    }
+
+    @BeforeEach void reset() {
+        stock.db.execute("""
+            TRUNCATE sale,delivery,movement RESTART IDENTITY;
+            UPDATE product SET units=500,held=0,rev=0;
+            UPDATE replica SET available=500,rev=0;
+            INSERT INTO movement(sku,rev,kind,reason,units_delta,held_delta,units,held)
+            SELECT sku,rev,'OPENING','MIGRATION',0,0,units,held FROM product;
+            """);
+    }
+
+    private void seed(int n) {
+        stock.tx.executeWithoutResult(status -> {
+            for (int i=0; i<n; i++)
+                stock.reserve(new Stock.Order(UUID.randomUUID(),"K01","Web",1));
+        });
+    }
+
+    private long count(String sql) { return stock.db.queryForObject(sql,Long.class); }
+
+    @Test void coalescesAndRejectsStaleReplays() {
+        seed(4);
+        assertEquals(1,stock.deliver(12));
+        assertEquals(new CatchUp.Result(11,8,2),CatchUp.drain(stock,500));
+        assertEquals(0,stock.deliver(1));
+        assertEquals(new CatchUp.Result(0,0,0),CatchUp.drain(stock,500));
+        assertEquals(3,count("SELECT count(*) FROM replica WHERE rev=4 AND available=496"));
+    }
+
+    
+
+    
+
+    
+}
