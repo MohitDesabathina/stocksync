@@ -54,7 +54,16 @@ class CatchUpTest {
         assertEquals(3,count("SELECT count(*) FROM replica WHERE rev=4 AND available=496"));
     }
 
-    
+    @Test void boundedAndAtomic() {
+        seed(3);
+        assertThrows(IllegalArgumentException.class,()->CatchUp.drain(stock,0));
+        assertThrows(IllegalArgumentException.class,()->CatchUp.drain(stock,501));
+        assertEquals(4,CatchUp.drain(stock,4).processed());
+        stock.db.update("UPDATE delivery SET available=-1 WHERE id=9");
+        assertThrows(Stock.Conflict.class,()->CatchUp.drain(stock,500));
+        assertEquals(4,count("SELECT count(*) FROM delivery WHERE sent"));
+        assertEquals(4,count("SELECT sum(rev) FROM replica"));
+    }
 
     
 
