@@ -65,7 +65,20 @@ class CatchUpTest {
         assertEquals(4,count("SELECT sum(rev) FROM replica"));
     }
 
-    
+    @Test void concurrentConsumersConverge() throws Exception {
+        seed(50);
+        try (var workers=Executors.newFixedThreadPool(4)) {
+            var futures=new ArrayList<Future<?>>();
+            futures.add(workers.submit(()->{for(int i=150;i>=1;i-=5) stock.deliver(i);}));
+            for(int j=0;j<3;j++) futures.add(workers.submit(()->{
+                for(int i=0;i<8;i++) CatchUp.drain(stock,11);
+            }));
+            for(var f:futures) f.get(20,TimeUnit.SECONDS);
+        }
+        CatchUp.drain(stock,500);
+        assertEquals(0,count("SELECT count(*) FROM delivery WHERE NOT sent"));
+        assertEquals(3,count("SELECT count(*) FROM replica WHERE rev=50 AND available=450"));
+    }
 
     
 }
