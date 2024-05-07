@@ -80,5 +80,19 @@ class CatchUpTest {
         assertEquals(3,count("SELECT count(*) FROM replica WHERE rev=50 AND available=450"));
     }
 
-    
+    @Test @EnabledIfSystemProperty(named="full",matches="true")
+    void compareManualDelivery() {
+        seed(100);
+        var ids=stock.db.queryForList("SELECT id FROM delivery ORDER BY id",Long.class);
+        long start=System.nanoTime();
+        ids.forEach(stock::deliver);
+        long manual=System.nanoTime()-start;
+        stock.db.execute("UPDATE delivery SET sent=false; UPDATE replica SET available=500,rev=0");
+        start=System.nanoTime();
+        var result=CatchUp.drain(stock,500);
+        long bulk=System.nanoTime()-start;
+        assertEquals(new CatchUp.Result(300,300,3),result);
+        assertEquals(3,count("SELECT count(*) FROM replica WHERE rev=100 AND available=400"));
+        System.out.printf(Locale.ROOT,"300 snapshots manual=%.3f ms bulk=%.3f ms%n",manual/1e6,bulk/1e6);
+    }
 }
