@@ -1,0 +1,49 @@
+package stock;
+
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.*;
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static stock.Stock.*;
+
+class MovementTest {
+    static EmbeddedPostgres pg;
+    static Stock app;
+
+    @BeforeAll static void init() throws Exception {
+        pg=Database.open(Files.createTempDirectory(Path.of("target"),"movement"));
+        app=new Stock(pg.getPostgresDatabase());
+    }
+    @AfterAll static void close() throws Exception {
+        if(app!=null)app.close();
+        if(pg!=null)pg.close();
+    }
+
+    @Test void reserveAdjustAndFinish(){
+        var order=new Stock.Order(UUID.randomUUID(),"K01","Web",35);
+        app.reserve(order);
+        var request=new Adjustment(UUID.randomUUID(),"K01",-5,Reason.DAMAGE,1L);
+        assertTrue(app.adjust(request));
+        assertFalse(app.adjust(request));
+        assertThrows(Conflict.class,()->app.adjust(new Adjustment(request.id(),"K01",-4,Reason.DAMAGE,1L)));
+        assertThrows(Conflict.class,()->app.adjust(new Adjustment(UUID.randomUUID(),"K01",-1,Reason.COUNT,2L)));
+        assertThrows(Conflict.class,()->app.adjust(new Adjustment(UUID.randomUUID(),"K01",1,Reason.RECEIPT,1L)));
+        app.finish(order.id(),"SHIPPED");
+        assertFalse(app.adjust(request));
+        assertEquals(4L,app.movements("K01",0,10).get("matching"));
+        assertEquals(9L,app.db.queryForObject("SELECT count(*) FROM delivery WHERE sku='K01'",Long.class));
+        assertEquals(true,app.state().get("reconciled"));
+        app.tx.executeWithoutResult(t->{
+            app.db.update("UPDATE product SET units=units+1 WHERE sku='K01'");
+            assertEquals(false,app.state().get("reconciled"));
+            t.setRollbackOnly();
+        });
+        assertEquals(true,app.state().get("reconciled"));
+    }
+
+    
+
+    
+}
