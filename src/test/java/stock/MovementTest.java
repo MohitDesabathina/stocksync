@@ -43,7 +43,23 @@ class MovementTest {
         assertEquals(true,app.state().get("reconciled"));
     }
 
-    
+    @Test void oneAdjustmentPerRevision()throws Exception{
+        try(var pool=Executors.newFixedThreadPool(4)){
+            var tasks=new ArrayList<Future<Boolean>>();
+            for(int i=0;i<20;i++)tasks.add(pool.submit(()->{
+                try{return app.adjust(new Adjustment(UUID.randomUUID(),"M02",10,Reason.RECEIPT,0L));}
+                catch(Conflict stale){return false;}
+            }));
+            int successes=0;
+            for(var task:tasks)if(task.get())successes++;
+            assertEquals(1,successes);
+        }
+        assertEquals(90,app.db.queryForObject("SELECT units FROM product WHERE sku='M02'",Integer.class));
+        assertEquals(2L,app.movements("M02",1,1).get("matching"));
+        assertEquals(true,app.state().get("reconciled"));
+        assertThrows(IllegalArgumentException.class,()->new Adjustment(UUID.randomUUID(),"M02",-1,Reason.RECEIPT,1L));
+        assertThrows(IllegalArgumentException.class,()->new Adjustment(UUID.randomUUID(),"M02",1,Reason.DAMAGE,null));
+    }
 
     
 }
