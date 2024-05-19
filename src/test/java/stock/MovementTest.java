@@ -61,5 +61,18 @@ class MovementTest {
         assertThrows(IllegalArgumentException.class,()->new Adjustment(UUID.randomUUID(),"M02",1,Reason.DAMAGE,null));
     }
 
-    
+    @Test void openingSnapshotForExistingBalances(){
+        var old=UUID.randomUUID();
+        app.db.update("INSERT INTO product(sku,label,units,held,rev) VALUES('B04','Fixture',13,3,15)");
+        app.db.update("INSERT INTO sale VALUES(?,'B04','Store',3,'HELD')",old);
+        try(var upgraded=new Stock(pg.getPostgresDatabase())){
+            assertEquals(1L,upgraded.movements("B04",0,10).get("matching"));
+            assertEquals(true,upgraded.state().get("reconciled"));
+            upgraded.finish(old,"CANCELLED");
+        }
+        try(var restarted=new Stock(pg.getPostgresDatabase())){
+            assertEquals(2L,restarted.movements("B04",0,10).get("matching"));
+            assertEquals(true,restarted.state().get("reconciled"));
+        }
+    }
 }
