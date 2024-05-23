@@ -1,0 +1,54 @@
+package stock;
+
+import java.util.*;
+import java.util.concurrent.*;
+import java.nio.file.*;
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class StockTest {
+    static EmbeddedPostgres pg;
+    static com.zaxxer.hikari.HikariDataSource pool;
+    static Stock app;
+    @BeforeAll static void init()throws Exception {
+        pg=Database.open(Files.createTempDirectory(Path.of("target"),"test"));
+        pool=new com.zaxxer.hikari.HikariDataSource();
+        pool.setDataSource(pg.getPostgresDatabase());
+        pool.setMaximumPoolSize(8);
+        app=new Stock(pool);
+    }
+    @AfterAll static void end()throws Exception{
+        if(pool!=null)pool.close();
+        if(pg!=null)pg.close();
+    }
+    long count(String sql){return app.db.queryForObject(sql,Long.class);}
+    @BeforeEach void reset(){
+        app.db.execute("""
+          TRUNCATE sale,delivery,movement RESTART IDENTITY;
+          UPDATE product SET held=0,rev=0,units=40;
+          UPDATE replica SET available=40,rev=0;
+          INSERT INTO movement(sku,rev,kind,reason,units_delta,held_delta,units,held)
+          SELECT sku,rev,'OPENING','MIGRATION',0,0,units,held FROM product;
+          """);
+    }
+    Stock.Order order(int qty){return new Stock.Order(UUID.randomUUID(),"K01","Web",qty);}
+    @Test void oversell()throws Exception{
+        try(var workers=Executors.newFixedThreadPool(8)){
+            var tasks=new ArrayList<Future<Boolean>>();
+            for(int i=0;i<60;i++){
+                var item=new Stock.Order(UUID.randomUUID(),"K01",Stock.channels.get(i%3),1);
+                tasks.add(workers.submit(()->{try{app.reserve(item);return true;}catch(Stock.Conflict e){return false;}}));
+            }
+            int accepted=0;
+            for(var task:tasks)if(task.get())accepted++;
+            assertEquals(40,accepted);
+            assertEquals(120,count("SELECT count(*) FROM delivery"));
+            assertEquals(40,count("SELECT count(*) FROM sale"));
+        }
+    }
+    
+    
+    
+    
+}
