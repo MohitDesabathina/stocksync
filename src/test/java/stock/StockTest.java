@@ -47,7 +47,17 @@ class StockTest {
             assertEquals(40,count("SELECT count(*) FROM sale"));
         }
     }
-    
+    @Test void retries(){
+        var a=order(10);
+        app.reserve(a);app.reserve(a);
+        assertThrows(Stock.Conflict.class,()->app.reserve(new Stock.Order(a.id(),"K01","Market",10)));
+        app.finish(a.id(),"CANCELLED");app.finish(a.id(),"CANCELLED");
+        assertThrows(Stock.Conflict.class,()->app.finish(a.id(),"SHIPPED"));
+        assertEquals("CANCELLED",app.reserve(a));
+        var b=order(40);app.reserve(b);app.finish(b.id(),"SHIPPED");
+        assertEquals(0,count("SELECT units FROM product WHERE sku='K01'"));
+        assertEquals(12,count("SELECT count(*) FROM delivery"));
+    }
     
     
     
