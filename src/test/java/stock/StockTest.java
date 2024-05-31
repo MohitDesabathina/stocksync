@@ -58,7 +58,17 @@ class StockTest {
         assertEquals(0,count("SELECT units FROM product WHERE sku='K01'"));
         assertEquals(12,count("SELECT count(*) FROM delivery"));
     }
-    
+    @Test void reordered(){
+        app.reserve(order(3));app.reserve(order(2));
+        for(int i=6;i>0;i--){
+            assertEquals(i>3?1:0,app.deliver(i));
+            assertEquals(0,app.deliver(i));
+        }
+        assertEquals(3,count("SELECT count(*) FROM replica WHERE available=35"));
+        app.db.execute("UPDATE replica SET rev=777,available=777 WHERE channel='Market'");
+        assertEquals(3,app.repair());
+        assertEquals(0,app.repair());
+    }
     
     
 }
