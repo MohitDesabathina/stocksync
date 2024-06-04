@@ -69,6 +69,13 @@ class StockTest {
         assertEquals(3,app.repair());
         assertEquals(0,app.repair());
     }
-    
+    @Test void rollback(){
+        app.tx.executeWithoutResult(s->{app.reserve(order(5));s.setRollbackOnly();});
+        assertEquals(0,count("SELECT count(*) FROM delivery"));
+        assertEquals(0,count("SELECT sum(held) FROM product"));
+        assertThrows(IllegalArgumentException.class,()->order(-1));
+        assertThrows(Stock.Conflict.class,()->app.deliver(-1));
+        assertEquals("Travel kettle",app.label("K01"));
+    }
     
 }
