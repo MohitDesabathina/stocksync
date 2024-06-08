@@ -77,5 +77,21 @@ class StockTest {
         assertThrows(Stock.Conflict.class,()->app.deliver(-1));
         assertEquals("Travel kettle",app.label("K01"));
     }
-    
+    @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="full",matches="true")
+    void load()throws Exception{
+        app.db.update("UPDATE product SET units=10000 WHERE sku='K01'");
+        app.db.update("UPDATE movement SET units=10000 WHERE sku='K01' AND kind='OPENING'");
+        app.tx.executeWithoutResult(s->{for(int i=0;i<1000;i++)app.reserve(order(1));});
+        var rows=new ArrayList<String>();rows.add("elapsed_ns");
+        try(var workers=Executors.newFixedThreadPool(8)){
+            var tasks=new ArrayList<Future<Long>>();
+            for(int i=0;i<500;i++)tasks.add(workers.submit(()->{
+                var o=order(1);long t=System.nanoTime();app.reserve(o);return System.nanoTime()-t;
+            }));
+            for(var task:tasks)rows.add(task.get().toString());
+        }
+        assertEquals(4500,count("SELECT count(*) FROM delivery"));
+        assertEquals(1500,count("SELECT sum(held) FROM product"));
+        Files.write(Path.of("target","hot.csv"),rows);
+    }
 }
