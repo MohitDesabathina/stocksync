@@ -47,7 +47,8 @@ class Controller {
     final Stock stock;
     Controller(Stock stock){this.stock=stock;}
     @GetMapping("/state") Map<String,Object> state(){return stock.state();}
-    
+    @PostMapping(value="/reserve",headers="X-Lab=local")
+    Map<String,String> reserve(@RequestBody Stock.Order order){return Map.of("state",stock.reserve(order));}
     
     
     
