@@ -51,7 +51,8 @@ class Controller {
     Map<String,String> reserve(@RequestBody Stock.Order order){return Map.of("state",stock.reserve(order));}
     @PostMapping(value="/finish/{id}/{action}",headers="X-Lab=local")
     Map<String,String> finish(@PathVariable UUID id,@PathVariable String action){return Map.of("state",stock.finish(id,action));}
-    
+    @PostMapping(value="/deliver/{id}",headers="X-Lab=local")
+    int deliver(@PathVariable long id){return stock.deliver(id);}
     
     
     
