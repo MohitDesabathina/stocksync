@@ -53,7 +53,8 @@ class Controller {
     Map<String,String> finish(@PathVariable UUID id,@PathVariable String action){return Map.of("state",stock.finish(id,action));}
     @PostMapping(value="/deliver/{id}",headers="X-Lab=local")
     int deliver(@PathVariable long id){return stock.deliver(id);}
-    
+    @PostMapping(value="/repair",headers="X-Lab=local")
+    int repair(){return stock.repair();}
     
     
     
