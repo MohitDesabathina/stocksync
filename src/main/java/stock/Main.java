@@ -55,7 +55,8 @@ class Controller {
     int deliver(@PathVariable long id){return stock.deliver(id);}
     @PostMapping(value="/repair",headers="X-Lab=local")
     int repair(){return stock.repair();}
-    
+    @PostMapping(value="/drain",headers="X-Lab=local")
+    int drain(){return CatchUp.drain(stock,500).applied();}
     
     
     
