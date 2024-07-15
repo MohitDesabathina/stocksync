@@ -57,7 +57,10 @@ class Controller {
     int repair(){return stock.repair();}
     @PostMapping(value="/drain",headers="X-Lab=local")
     int drain(){return CatchUp.drain(stock,500).applied();}
-    
+    @PostMapping(value="/catch-up",headers="X-Lab=local")
+    CatchUp.Result catchUp(@RequestParam(value="limit",defaultValue="500") int limit){
+        return CatchUp.drain(stock,limit);
+    }
     
     
     @ExceptionHandler(Stock.Conflict.class) @ResponseStatus(HttpStatus.CONFLICT)
