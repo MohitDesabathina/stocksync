@@ -61,7 +61,10 @@ class Controller {
     CatchUp.Result catchUp(@RequestParam(value="limit",defaultValue="500") int limit){
         return CatchUp.drain(stock,limit);
     }
-    
+    @PostMapping(value="/adjust",headers="X-Lab=local")
+    Map<String,Boolean> adjust(@RequestBody Stock.Adjustment adjustment){
+        return Map.of("applied",stock.adjust(adjustment));
+    }
     
     @ExceptionHandler(Stock.Conflict.class) @ResponseStatus(HttpStatus.CONFLICT)
     void conflict(){}
