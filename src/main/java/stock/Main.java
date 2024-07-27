@@ -65,7 +65,12 @@ class Controller {
     Map<String,Boolean> adjust(@RequestBody Stock.Adjustment adjustment){
         return Map.of("applied",stock.adjust(adjustment));
     }
-    
+    @GetMapping("/movements")
+    Map<String,Object> movements(@RequestParam(value="sku",defaultValue="") String sku,
+                                @RequestParam(value="offset",defaultValue="0") int offset,
+                                @RequestParam(value="limit",defaultValue="60") int limit){
+        return stock.movements(sku,offset,limit);
+    }
     @ExceptionHandler(Stock.Conflict.class) @ResponseStatus(HttpStatus.CONFLICT)
     void conflict(){}
     @ExceptionHandler(IllegalArgumentException.class) @ResponseStatus(HttpStatus.BAD_REQUEST)
