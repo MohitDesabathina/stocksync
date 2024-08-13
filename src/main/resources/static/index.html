@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>StockSync · Channel availability</title>
+ <link rel="stylesheet" href="stock.css">
+ <script defer src="stock.js"></script>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand">
+  <svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+   <path d="M7 12l11-6 11 6v12l-11 6-11-6zm0 0 11 6 11-6M18 18v12m-6-21 11 6v5"/>
+  </svg>StockSync
+ </div>
+ <div class="group"><strong id="health">Connecting</strong><button id="theme">Dark mode</button></div>
+</header>
+<div class="intro">
+ <h1>Channel availability</h1>
+ <p>Local storefront simulator · Shared inventory · Command-driven delivery</p>
+ <div class="warning" id="error" role="alert" hidden></div>
+ <div class="warning" id="offline" role="alert" hidden>Snapshot unavailable. Refresh before making changes.</div>
+ <div class="warning" id="uncertain" role="alert" hidden></div>
+</div>
+<div class="layout">
+ <aside>
+  <section>
+   <h2>Reserve stock</h2>
+   <form id="reserve">
+    <label>Product<select id="sku"><option value="K01">Travel kettle</option><option value="M02">Stoneware mug</option><option value="T03">Tea infuser</option></select></label>
+    <div class="inputs">
+     <label>Channel<select id="channel"><option>Web</option><option>Store</option><option>Market</option></select></label>
+     <label>Units<input type="number" required min="1" max="10000" value="2" id="qty"></label>
+    </div>
+    <p id="remaining"></p>
+    <button id="submit" class="primary" disabled>Reserve units</button>
+   </form>
+   <output id="notice" role="status"></output>
+   <button id="retry" hidden>Retry original request</button>
+  </section>
+  <section>
+   <h2>Adjust stock</h2>
+   <p>Record a signed movement. Reserved units cannot be removed.</p>
+   <form id="adjustment">
+    <label>Product<select id="adjust-sku"><option value="K01">Travel kettle</option><option value="M02">Stoneware mug</option><option value="T03">Tea infuser</option></select></label>
+    <label>Reason<select id="reason"><option value="RECEIPT">New stock received</option><option value="DAMAGE">Damaged units</option><option value="COUNT">Count correction</option></select></label>
+    <label>Signed change<input required type="number" id="delta" value="1" min="1" max="10000"></label>
+    <p id="preview"></p>
+    <button id="adjust" disabled>Review adjustment</button>
+   </form>
+  </section>
+  <button id="refresh">Refresh snapshot</button>
+ </aside>
+ <article>
+  <section>
+   <div class="row"><h2>Stock by channel</h2><button id="repair" disabled>Reconcile</button></div>
+   <dl class="metrics" id="stats"></dl>
+   <div class="scroll" role="region" aria-label="Source and channel availability" tabindex="0">
+    <table>
+     <thead><tr><th>Product</th><th>Held</th><th>Available</th><th>Market</th><th>Store</th><th>Web</th></tr></thead>
+     <tbody id="catalog"></tbody>
+    </table>
+   </div>
+   <p>All channels share one source quantity. A lag badge marks a stale revision. Reconcile updates replicas without clearing queued deliveries.</p>
+  </section>
+  <section>
+   <div class="row"><h2 id="count">Delivery queue</h2><button id="drain" disabled>Send up to 500</button></div>
+   <form id="dispatch">
+    <label>Batch limit<input type="number" min="1" max="500" value="500" required id="limit"></label>
+    <button id="catchup" disabled>Catch up</button>
+   </form>
+   <p>Catch up acknowledges a batch and applies its newest revision per storefront. Send a single snapshot below to simulate out-of-order delivery.</p>
+   <output id="batch" role="status"></output>
+   <div class="scroll" role="region" aria-label="Pending deliveries" tabindex="0">
+    <table><thead><tr><th>Revision</th><th>SKU</th><th>Channel</th><th>Available</th><th>Delivery</th></tr></thead><tbody id="queue"></tbody></table>
+   </div>
+   <p id="queue-count"></p>
+  </section>
+  <section>
+   <div class="row"><h2>Open reservations</h2><span class="label" id="held"></span></div>
+   <div class="scroll" role="region" aria-label="Open reservations" tabindex="0">
+    <table><thead><tr><th>SKU</th><th>Channel</th><th>Units</th><th colspan="2">Resolve</th></tr></thead><tbody id="sales"></tbody></table>
+   </div>
+   <p>Ship consumes the held units. Cancel returns them to availability.</p>
+  </section>
+  <section>
+   <div class="row"><h2>Inventory conservation</h2><strong id="verdict"></strong></div>
+   <p>Opening units plus signed adjustments less shipments should equal on-hand stock. Held units should match open reservations and the movement ledger.</p>
+   <div class="scroll" role="region" aria-label="Inventory conservation by SKU" tabindex="0">
+    <table><thead><tr><th>SKU</th><th>Opening</th><th>Change</th><th>Shipped</th><th>On hand</th><th>Held</th><th>Audit</th></tr></thead><tbody id="checks"></tbody></table>
+   </div>
+  </section>
+  <section>
+   <div class="row"><h2>Movement ledger</h2><button id="export" disabled>Export page ↓</button></div>
+   <div class="filters">
+    <label>Product<select id="product"><option value="">All products</option><option>K01</option><option>M02</option><option>T03</option></select></label>
+    <label>Search page<input id="search" type="search" placeholder="Reason, action or ID"></label>
+    <button id="clear">Reset</button>
+   </div>
+   <div class="scroll" tabindex="0" role="region" aria-label="Stock movement ledger">
+    <table><thead><tr><th>Time · UTC</th><th>SKU</th><th>Revision</th><th>Action</th><th>Reason</th><th>Δ stock</th><th>Δ held</th><th>Stock</th><th>Held</th></tr></thead><tbody id="movements"></tbody></table>
+   </div>
+   <p id="results"></p>
+   <div class="row line"><button id="previous">Previous</button><small id="page"></small><button id="next">Next</button></div>
+   <p>Search and CSV include this page only. Product selection applies to the entire ledger.</p>
+  </section>
+ </article>
+</div>
+<dialog id="review" aria-labelledby="title">
+ <h2 id="title">Confirm stock adjustment</h2>
+ <p id="details"></p>
+ <div class="actions"><button id="cancel">Back</button><button class="primary" id="confirm">Confirm change</button></div>
+</dialog>
+</main>
+</body>
+</html>
