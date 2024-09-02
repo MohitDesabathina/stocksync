@@ -1,0 +1,3 @@
+# Reservation latency
+Windows x64 Core i5-12500T, Temurin 21.0.13.1+2, embedded PostgreSQL 14.25, synchronous commit and eight Hikari connections. Run verify.bat full to regenerate target/hot.csv. StockTest.load creates 1,000 held orders and 3,000 pending snapshots, then eight workers submit 500 independent one-unit Web reservations against K01. All write a new revision and three snapshots per transaction. The final 4,500 queued events and 1,500 held units are asserted.
+Submission order raw elapsed nanoseconds in evidence/hot.csv. Sorted nearest ranks 250, 475 and 495 give p50 14.6296 ms, p95 34.1294 ms, p99 118.3682 ms. Includes lock wait and commit. Excludes worker queue, HTTP and delivery. This is one local run with a contended SKU.
