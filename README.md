@@ -2,7 +2,11 @@
 
 Keep three simulated storefronts in sync with a PostgreSQL inventory balance. Delay a delivery and apply a newer snapshot first to see how revision checks prevent an old message from restoring sold stock.
 
-[Implementation](src/main/java/stock/Stock.java) · [Tests](src/test/java/stock/CatchUpTest.java) · [Architecture](ARCHITECTURE.md) · [Benchmark](BENCHMARK.md)
+[Implementation](src/main/java/stock/Stock.java) · [Tests](src/test/java/stock/CatchUpTest.java) · [Architecture](ARCHITECTURE.md) · [Benchmark](BENCHMARK.md) · [CI runs](https://github.com/MohitDesabathina/stocksync/actions/workflows/ci.yml)
+
+[Regression test](https://github.com/MohitDesabathina/stocksync/blob/2b6a9758946b5f1d5dd84109f958c17becf648c6/src/test/java/stock/CatchUpTest.java#L48) · Replay an older stock update after a newer revision and check that availability cannot move backward to a stale value.
+
+> **Project history.** Published on GitHub in December 2026. The commit history includes reconstructed milestones. [Development notes](STATUS.md) explain the dates and the scope of the tests.
 
 Synthetic data for a trusted local workstation. Keep the database and API private. No user authentication.
 
@@ -25,7 +29,3 @@ Set STOCK_PG_PASSWORD in the environment. Start docker compose up -d. Use docker
 
 ## Inventory adjustments
 Review signed adjustments against current held and available quantities. POST /api/adjust with id, sku, delta, reason (RECEIPT positive, DAMAGE negative, COUNT either) and expectedVersion. Reuse the same UUID when retrying. GET /api/movements takes sku, offset and limit. Catch up processes at most 500 pending snapshots and applies the newest per channel. Opening balances represent migration time. The CSV contains the filtered page.
-
-## Project history
-
-Some Git dates represent reconstructed portfolio milestones and may differ from actual development dates. [Development notes](STATUS.md) record local checks and limitations.
