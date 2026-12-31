@@ -1,3 +1,5 @@
+> **Historical development log.** Checkpoints, pending tasks and artifact paths refer to the local builds described below. Files mentioned here may be absent from this checkout. See the [README](README.md) for usage instructions and notes on reconstructed dates.
+
 # IMPLEMENTING | New app. Approval row inspected. Next verify core workflow.
 Resolved relative copy path, verified baseline cache and built Maven package -DskipTests exit 0 8.808s evidence/bootstrap.log. Added service, API and tests. Next full Maven verify.
 Corrected Lettuce timeout API after compilation failure evidence/full.log. Maven -B -ntp -Dfull=true verify exit 0 6/6 41.667s evidence/full2.log. OSV 172 JARs 3 flags. Next restart with queued events.
